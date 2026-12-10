@@ -1,0 +1,68 @@
+# Manual PyPI release workflow.
+#
+# Trigger: GitHub website -> Actions tab -> "Release to PyPI" -> "Run workflow".
+# Builds the wheel + sdist from the selected branch, validates them, and
+# uploads to PyPI.
+#
+# One-time setup before the first run:
+#   1. Create a PyPI API token:
+#      pypi.org -> (log in) -> Account settings -> API tokens -> "Add API token".
+#      For the very first upload use the "Entire account" scope (the project
+#      does not exist on PyPI yet, so it cannot be scoped to it); you can
+#      re-scope the token to the project afterwards.
+#   2. Store it as a GitHub Actions secret:
+#      github.com/lwiniwar/ns-ortho -> Settings -> Secrets and variables ->
+#      Actions -> "New repository secret" -> name: PYPI_API_TOKEN.
+#
+# Optional hardening (trusted publishing, no token stored in GitHub):
+#   - PyPI -> Account settings -> Publishing -> "Add a trusted publisher"
+#     (choose GitHub Actions, owner: lwiniwar, repository: ns-ortho,
+#     workflow filename: release-pypi.yml, environment: pypi).
+#   - Then in the `publish` job below: uncomment the `permissions` block and
+#     remove the `password` line.
+name: Release to PyPI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+          python -m build
+          twine check dist/*
+
+      - name: Upload dist artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    # permissions:
+    #   id-token: write  # uncomment when switching to trusted publishing
+    steps:
+      - name: Download dist artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          # skip-existing: true  # uncomment to make re-runs with an
+          #                      # unchanged version a no-op instead of a failure

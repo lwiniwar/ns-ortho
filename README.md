@@ -147,3 +147,8 @@ python -m twine upload dist/*
 Bump `version` in `pyproject.toml` for each release. The package is pure
 Python (no compiled extensions), so a single `py3-none-any` wheel covers all
 platforms.
+
+## 5. AI assistance
+
+This repository and parts of the code were created with the help of
+generative AI (Qwen4, Qwen3-coder-next).
